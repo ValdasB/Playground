@@ -299,7 +299,8 @@
   <script>
     const RADAR_BASE_URL = "https://www.meteo.lt/meteo_jobs/radaru_informacija/Header_Radar-composite-";
     const MUNICIPALITIES_URL = "https://raw.githubusercontent.com/seporaitis/lt-geojson/master/geojson/municipalities.geojson";
-    const FRAME_INTERVAL_MS = 5 * 60 * 1000;
+    const FRAME_INTERVAL_MS = 15 * 60 * 1000;
+    const REFRESH_INTERVAL_MS = 5 * 60 * 1000;
     const HISTORY_MS = 2 * 60 * 60 * 1000;
     const FRAME_COUNT = Math.floor(HISTORY_MS / FRAME_INTERVAL_MS) + 1;
     const ANIMATION_MS = 2000;
@@ -539,10 +540,7 @@
     }
 
     function floorToFrame(date) {
-      const floored = new Date(date);
-      floored.setUTCSeconds(0, 0);
-      floored.setUTCMinutes(Math.floor(floored.getUTCMinutes() / 5) * 5);
-      return floored;
+      return new Date(Math.floor(date.getTime() / FRAME_INTERVAL_MS) * FRAME_INTERVAL_MS);
     }
 
     function formatStamp(date) {
@@ -614,13 +612,13 @@
     }
 
     async function findLatestTimestamp() {
-      const start = floorToFrame(new Date());
+      const start = floorToFrame(new Date()).getTime();
 
-      for (let offset = 0; offset <= 90; offset += 5) {
-        const candidate = new Date(start.getTime() - offset * 60 * 1000);
+      for (let offset = 0; offset <= 90 * 60 * 1000; offset += FRAME_INTERVAL_MS) {
+        const candidate = start - offset;
         try {
-          await loadImage(candidate.getTime());
-          return candidate.getTime();
+          await loadImage(candidate);
+          return candidate;
         } catch (error) {
           // Meteo.lt usually publishes with a short delay; keep walking back.
         }
@@ -805,7 +803,7 @@
       }
     });
     setInterval(updateClock, 1000);
-    setInterval(refreshFrames, FRAME_INTERVAL_MS);
+    setInterval(refreshFrames, REFRESH_INTERVAL_MS);
   </script>
 </body>
 </html>
